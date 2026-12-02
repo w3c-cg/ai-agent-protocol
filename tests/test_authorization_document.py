@@ -105,12 +105,24 @@ class AuthorizationExamplesTest(unittest.TestCase):
         x = base64.urlsafe_b64encode(decoded[2:]).decode("ascii").rstrip("=")
         return {"crv": "Ed25519", "kty": "OKP", "x": x}
 
+    def jwk_thumbprint(self, jwk):
+        canonical = json.dumps(
+            {field: jwk[field] for field in ("crv", "kty", "x")},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        return (
+            base64.urlsafe_b64encode(hashlib.sha256(canonical.encode()).digest())
+            .decode("ascii")
+            .rstrip("=")
+        )
+
     def test_all_examples_are_present_and_json_is_valid(self):
         self.assertEqual(
             set(self.examples),
-            {f"authorization-example-{number}" for number in range(1, 14)},
+            {f"authorization-example-{number}" for number in range(1, 15)},
         )
-        self.assertEqual(len(self.json_examples), 8)
+        self.assertEqual(len(self.json_examples), 9)
 
     def test_metadata_digest_covers_exact_example_bytes(self):
         metadata = self.example(11)
@@ -179,6 +191,7 @@ class AuthorizationExamplesTest(unittest.TestCase):
         self.assertIn(
             "private_key_jwt", authorization_server["token_endpoint_auth_methods_supported"]
         )
+        self.assertIn("Ed25519", authorization_server["dpop_signing_alg_values_supported"])
         request = self.token_form(4)
         self.assertEqual(request["client_id"], client_id)
         self.assertEqual(request["grant_type"], "client_credentials")
@@ -249,6 +262,29 @@ class AuthorizationExamplesTest(unittest.TestCase):
         self.assertNotEqual(token["sub"], token["client_id"])
         self.assertEqual(token["aud"], self.json_example(9)["resource"])
         self.assertEqual(self.token_form(4)["resource"], token["aud"])
+        self.assertNotIn("anp_did", token)
+        self.assertNotIn("cnf", token)
+
+    def test_did_bound_access_token_binds_verified_did_and_dpop_thumbprint(self):
+        assertion = self.json_example(3)
+        document = self.json_example(10)
+        token = self.json_example(14)
+        self.assertEqual(token["iss"], assertion["aud"])
+        self.assertEqual(token["client_id"], assertion["sub"])
+        self.assertNotEqual(token["sub"], token["client_id"])
+        self.assertNotEqual(token["sub"], token["anp_did"])
+        self.assertEqual(token["aud"], self.json_example(9)["resource"])
+        self.assertEqual(token["anp_did"], document["id"])
+        methods = {method["id"]: method for method in document["verificationMethod"]}
+        authorized_thumbprints = {
+            self.jwk_thumbprint(self.ed25519_jwk(methods[key_id]))
+            for key_id in document["service"][0]["anp_oauth_keys"]
+            if key_id in document["authentication"]
+        }
+        jkt = token["cnf"]["jkt"]
+        self.assertIn(jkt, authorized_thumbprints)
+        # In this e1_ binding-key example, cnf.jkt equals the e1_ segment without its prefix.
+        self.assertEqual(document["id"].rsplit(":", 1)[1], "e1_" + jkt)
 
     def test_local_code_redemption_keeps_its_own_client_and_resource(self):
         request = self.token_form(13)
