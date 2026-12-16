@@ -110,9 +110,8 @@
         controls at compatible CIMD authorization servers. Explicitly advertised
         DID-bound processing additionally verifies the DID, metadata, and actual
         authentication key.
-        A complementary VC workstream addresses portable delegation and organization-role
-        credentials presented by a holder-bound Agent. The detailed VC section is
-        reserved in the source snapshot used here. Authentication identifies the
+        A complementary VC Profile addresses portable delegation and organization-role
+        credentials presented by a holder-bound Agent. Authentication identifies the
         Agent; the authorization server or verifier independently decides which
         resources and operations it may access under the applicable constraints.
       </p>
@@ -127,15 +126,9 @@
     <section id="sotd">
       <p>
         This Community Group Draft adapts the
-        <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/90013380efa67a7a231073e6d22c751e64026e98/05-anp-did-authorization-protocol-specification.md">ANP DID-Based Authorization Protocol, source draft v0.7</a>
-        at commit <code>90013380efa67a7a231073e6d22c751e64026e98</code>. It is a contribution for
+        <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10/05-anp-did-authorization-protocol-specification.md">ANP DID-Based Authorization Protocol, source draft v0.7</a>
+        at commit <code>f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10</code>. It is a contribution for
         Community Group review, not a W3C Recommendation or a claim of implementation support.
-      </p>
-      <p class="ednote">
-        The supplied source revision leaves its VC authorization section empty while
-        retaining descriptions and references to deleted VC subsections. This adaptation
-        preserves that scope and records the gap in <a href="#vc-authorization">VC-based
-        authorization</a>; it does not restore historical deleted requirements.
       </p>
       <p class="note">
         Document names and companion-specification references use the AI Agent Protocol
@@ -143,8 +136,11 @@
         including <code>anp.authorization.oauth2.cimd.v1-draft1</code>,
         <code>anp.authorization.vc.v1-draft2</code>, <code>ANPCIMD</code>,
         <code>anp_oauth_keys</code>, <code>anp_metadata_sha256</code>,
-        <code>anp_did</code>, and <code>anp_cimd_binding</code>, are retained for
-        compatibility and exact-byte
+        <code>anp_did</code>, <code>anp_cimd_binding</code>,
+        <code>ANPAgentDelegationCredential</code>, <code>ANPAgentRoleCredential</code>,
+        <code>ANPPresentationRequest</code>, and
+        <code>https://agent-network-protocol.com/contexts/authorization/v1</code>,
+        are retained for compatibility and exact-byte
         example integrity. Their spelling does not imply W3C or IANA registration;
         any namespace revision requires a separate, explicit compatibility decision.
       </p>
@@ -156,7 +152,7 @@
 <p>In the OAuth Profile, an Agent associates its DID with a standard OAuth Client ID Metadata Document (CIMD) HTTPS URL and uses a published authentication key to authenticate that URL client; the resource owner authorizes access, the authorization server (AS) issues a restricted token, and the resource server (RS) enforces it. That path does not require VC, VP, an OIDC login bridge, or a blockchain. In the VC Profile, a principal with authority issues a credential to an Agent. The Agent presents it through a holder-bound Verifiable Presentation (VP); the verifier independently validates the issuer, holder, credential status, permissions, constraints and local trust policy, then performs or rejects the requested operation.</p>
 <p>The OAuth Profile&#39;s baseline is <strong>OAuth 2.0 plus published extensions</strong>, including RFC 6749 and RFC 9700, together with the explicitly pinned CIMD draft-02 for URL client identifiers and metadata discovery. CIMD is a work-in-progress dependency, not a published RFC. OAuth 2.1 draft-16 and JWT client-authentication update draft-11 are informative design references, not published RFC dependencies. The VC Profile&#39;s normative baseline is the W3C VC Data Model 2.0, VC Data Integrity 1.0 with its EdDSA cryptosuites, and Bitstring Status List 1.0. Capitalized MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY use BCP 14 meanings. The restrictions below are this Profile&#39;s rules, not amendments to the referenced specifications.</p>
 <p><strong>The initial design distinguishes two independent authorization paths: DID-backed OAuth for resource-side access authorization, and holder-bound VC presentation for portable delegation and organization-role credentials. V1 does not define conversion from VC/VP to OAuth access tokens. Standalone qualification or attribute credential profiles are not defined by this version.</strong></p>
-<p>Document structure: <a href="#scope">Section 1</a> states the authorization problem and roadmap; <a href="#identity-authorization-boundary">Section 2</a> covers the relationship to Agent Identity and when to use OAuth or VC; <a href="#roles">Section 3</a>–<a href="#lifecycle">Section 10</a> define the OAuth Profile; <a href="#vc-authorization">Section 11</a> records the reserved VC Profile workstream; <a href="#errors">Section 12</a>–<a href="#conformance">Section 14</a> are the shared error-handling, security and conformance requirements.</p>
+<p>Document structure: <a href="#scope">Section 1</a> states the authorization problem and roadmap; <a href="#identity-authorization-boundary">Section 2</a> covers the relationship to Agent Identity and when to use OAuth or VC; <a href="#roles">Section 3</a>–<a href="#lifecycle">Section 10</a> define the OAuth Profile; <a href="#vc-authorization">Section 11</a> defines the VC Profile; <a href="#errors">Section 12</a>–<a href="#conformance">Section 14</a> are the shared error-handling, security and conformance requirements.</p>
 <section id="authorization-problem" data-source-section="1.1" class="informative">
 <h3>The actual agent authorization problem</h3>
 <p>The central question is not only “which Agent holds this key?” but <strong>“who authorized which Agent to perform which action, on which resource, under which limits, and how can that authority end?”</strong> Five requirements drive the work:</p>
@@ -178,7 +174,7 @@
 <tr>
 <td>Organization authorizing an Agent to act for it</td>
 <td>A company appoints an Agent as its HR Agent or purchasing Agent to deal on the company&#39;s behalf with recruiting platforms, suppliers or peer Agents not known in advance; the counterparty must confirm that this Agent really represents the company, what it may do, and its limits.</td>
-<td>VC: the organization issues a role credential (<a href="#vc-authorization">source Section 11.2 (reserved)</a>) listing functions and constraints by business action rather than by resource address; the counterparty confirms the issuer is that organization, maps the actions to its own operations, and decides whether to accept. No cross-counterparty cumulative budget and no automatic authority over third parties&#39; personal data.</td>
+<td>VC: the organization issues a role credential (<a href="#vc-delegation-and-role-credentials">Section 11.2</a>) listing functions and constraints by business action rather than by resource address; the counterparty confirms the issuer is that organization, maps the actions to its own operations, and decides whether to accept. No cross-counterparty cumulative budget and no automatic authority over third parties&#39; personal data.</td>
 </tr>
 <tr>
 <td>One Agent serving a user across multiple services</td>
@@ -204,14 +200,14 @@
 <p><strong>Reuse OAuth for the authorization lifecycle.</strong> RFC 6749 already separates resource owner, client, AS and RS and supplies consent/grant, access-token and refresh flows. RFC 7523 Section 2.2 supplies the client assertion transport; RFC 7636, RFC 8707, RFC 7009 and RFC 7662 supply code protection, target restriction, revocation and status checks. This lets AI Agent Protocol focus on reusable Agent identity and the missing agent-specific delegation semantics, rather than invent another grant/token ecosystem. OAuth is not the whole solution: it does not by itself define a task-wide budget, permission attenuation, or a user&#39;s approval of a specific business action.</p>
 <p><strong>Use DID as the principal, not as permission.</strong> The same method-validated DID and selected authentication-key relationships can be reused for ordinary AI Agent Protocol authentication, communication and publication of OAuth client keys. In the standard CIMD mode, the AS authenticates the URL client; only a verifier performing the additional DID-binding checks can claim to have authenticated the associated DID. Native did:web retains DNS/HTTPS/hosting trust; it does not gain a fingerprint-bound identity or protection from its own DID-document host merely by using this Profile. Path-based did:wba e1_ adds binding-key fingerprints and a verified document proof. Those properties are conditional on correct method validation and key custody; neither method proves software integrity or human consent. This is a common identity/lifecycle model, not a claim that only DID can offer portable identifiers.</p>
 <p><strong>Reuse CIMD to connect to the existing OAuth ecosystem.</strong> The primary advantage is that an authorization server already supporting CIMD and the selected standard OAuth features can process the client without a DID-specific change to its client identifier, metadata discovery, grant or token flow. The OAuth <code>client_id</code> remains the CIMD HTTPS URL; the DID document supplies an AI Agent Protocol identity association and the publisher exports selected authentication keys as standard JWKS. This places DID adaptation in the Agent SDK or metadata publisher instead of requiring a DID resolver at every AS. Compatibility is conditional on the AS&#39;s admission policy, supported authentication algorithms and selected flow; it does not imply that every OAuth server supports CIMD or that a standard CIMD server has verified a DID. <a href="#enrollment">Section 4</a> separates ordinary CIMD processing from optional, explicitly negotiated DID-binding verification. A future extension may explore using the DID itself as <code>client_id</code> (<a href="#future-extensions">Section 16</a>), with explicit AS support and migration rules. The private key stays with the Agent or its explicitly authorized signer.</p>
-<p><strong>Use VC to carry authority that originates outside the resource side.</strong> The basis for much agent authorization is not held by the resource side: a company appoints an Agent as its purchasing representative, a user gives an Agent a mandate it can show to several merchants, or an institution attests which organization an Agent belongs to or what qualification it has. An OAuth consent record lives inside each AS; it cannot be carried to another service or verified by a peer that has no AS. W3C VC 2.0 lets the authorizing party sign a statement under its own DID; the Agent holds it and presents it to any verifier that trusts that issuer. Verification only requires resolving the issuer and holder DIDs and checking a status list, with no prior integration between verifier and issuer. The <a href="did-wba.html#did-wba-document-proof">did:wba method</a> already uses Data Integrity eddsa-jcs-2022 for document proofs; the proposed VC Profile reuses that proof mechanism rather than adding another signature stack. VC has costs too: revocation depends on a status list and has cache latency; each verifier must maintain its own policy on which issuers it trusts for which claims; and once presented, a credential&#39;s contents are visible to the verifier.</p>
+<p><strong>Use VC to carry authority that originates outside the resource side.</strong> The basis for much agent authorization is not held by the resource side: a company appoints an Agent as its purchasing representative, a user gives an Agent a mandate it can show to several merchants, or an institution attests which organization an Agent belongs to or what qualification it has. An OAuth consent record lives inside each AS; it cannot be carried to another service or verified by a peer that has no AS. W3C VC 2.0 lets the authorizing party sign a statement under its own DID; the Agent holds it and presents it to any verifier that trusts that issuer. Verification only requires resolving the issuer and holder DIDs and checking a status list, with no prior integration between verifier and issuer. The <a href="did-wba.html#did-wba-document-proof">did:wba method</a> already uses Data Integrity eddsa-jcs-2022 for document proofs; the VC Profile reuses that proof mechanism rather than adding another signature stack. VC has costs too: revocation depends on a status list and has cache latency; each verifier must maintain its own policy on which issuers it trusts for which claims; and once presented, a credential&#39;s contents are visible to the verifier.</p>
 <p><strong>VC and OAuth have separate roles and do not replace each other.</strong> In v1 they are independent authorization paths. OAuth is used when authorization is managed by the resource side and represented through an OAuth grant and access token. The v1 VC Profile carries external delegation or organization-role credentials for independent verification; qualification or attribute credentials can only be supplementary evidence explicitly requested by the verifier under separately agreed rules. An OAuth authorization decision may also use roles, qualifications, organization identity or other verified information. A future extension may define how externally issued credentials can be used as input to an OAuth authorization decision; v1 does not define VC-to-access-token exchange. <a href="#mechanism-selection">Section 2.2</a> explains when to choose which. Standards proposed for later phases are evaluation targets, not current conformance requirements.</p>
 </section>
 <section id="v1-scope" data-source-section="1.3">
 <h3>What v1 delivers</h3>
 <p>V1&#39;s deliverable is <strong>DID-associated OAuth client identity plus usable, auditable basic user delegation</strong>: standard CIMD URL client identifiers; DID-to-CIMD discovery and public-key publication; optional integrity-checked DID binding; policy-controlled first-contact admission without per-AS preregistration where enabled; RFC 7523 client authentication; client credentials for qualified confidential deployments; authorization code with S256 PKCE for hosted HTTPS and local loopback clients; target-specific tokens, optional refresh, and lifecycle enforcement. A deployment claiming user-delegated support under the OAuth Profile MUST implement the authorization-code path; a client-credentials-only implementation MUST NOT claim OAuth user-delegation capability. A verifier that accepts delegation only through the VC Profile is not subject to this requirement.</p>
 <p>For user-delegated grants, the AS MUST retain the authenticated resource-owner identifier in its issuer/tenant context, URL client identifier, associated Agent DID only when verified, target resource, granted scopes, approval source and time, applicable lifetime/revocation policy, and a stable internal grant reference. An existing consent or administrator grant may supply approval only under documented policy. This is an OAuth authorization-record requirement; the portable, cross-system mandate is defined by the VC Profile. New permissions require another approval decision. User credentials and an Agent&#39;s authentication key remain separate.</p>
-<p>The VC Profile is an optional workstream. Its intended scope covers delegation and organization-role credentials, holder-bound presentation, issuer and holder verification, credential-status checking, permission and constraint evaluation, and direct presentation to a resource server or peer Agent. An implementation claiming the VC Profile MUST satisfy the <a href="#vc-authorization">Section 11</a> requirements that apply to its role. Because those detailed requirements are reserved in this snapshot, a complete VC conformance claim cannot currently be established; an implementation without VC support can still fully conform to the OAuth Profile. A valid delegation credential does not replace the verifier&#39;s authorization decision.</p>
+<p>The VC Profile is an optional capability. It delivers delegation and organization-role credentials, holder-bound presentation, issuer and holder verification, credential-status checking, permission and constraint evaluation, and direct presentation to a resource server or peer Agent. An implementation claiming the VC Profile MUST satisfy the <a href="#vc-authorization">Section 11</a> requirements that apply to its role; an implementation without VC support can still fully conform to the OAuth Profile. A valid delegation credential does not replace the verifier&#39;s authorization decision.</p>
 <p><strong>Security baseline:</strong> Profile flows MUST NOT use implicit or resource-owner password credentials grants, access tokens in URI query strings, or PKCE plain. Authorization code requires S256 PKCE, approved redirect matching with the narrowly defined loopback-port exception, and issuer/session validation. Future roadmap capabilities MUST NOT be advertised as v1 support.</p>
 </section>
 <section id="roadmap" data-source-section="1.4" class="informative">
@@ -349,10 +345,10 @@
 <p><strong>When VC fits:</strong></p>
 <ul>
 <li>The authority originates outside the resource side. For example, a company authorizes its purchasing Agent to place orders with a supplier in the company&#39;s name, with limits and duration set by the company; the supplier needs to confirm that “this company really authorized this Agent”, not that a company employee signed in and consented in the supplier&#39;s system.</li>
-<li>An organization appoints an Agent to a functional role. For example, the company&#39;s HR Agent publishes positions on recruiting platforms and schedules interviews with candidates&#39; Agents on the company&#39;s behalf, and its purchasing Agent requests quotes from and places orders with new suppliers. Counterparties often do not know the Agent beforehand, and the company cannot list every counterparty&#39;s address in advance; a role credential states by business action “what this Agent does for our company and up to what limit”, see <a href="#vc-authorization">source Section 11.9 (reserved)</a>.</li>
+<li>An organization appoints an Agent to a functional role. For example, the company&#39;s HR Agent publishes positions on recruiting platforms and schedules interviews with candidates&#39; Agents on the company&#39;s behalf, and its purchasing Agent requests quotes from and places orders with new suppliers. Counterparties often do not know the Agent beforehand, and the company cannot list every counterparty&#39;s address in advance; a role credential states by business action “what this Agent does for our company and up to what limit”, see <a href="#vc-organization-agents">Section 11.9</a>.</li>
 <li>The same authority must be shown to several services that are not integrated with each other. For example, a user issues one delegation credential allowing an Agent to compare and book several hotels; each hotel verifies it independently and the user does not sign in to each one.</li>
 <li>The counterparty exposes a VC-capable interface, including peer-to-peer collaboration independently of whether an OAuth AS exists. In that flow, the peer needs to confirm which user or organization an Agent represents and what it may do.</li>
-<li>Supplement an authorization credential with organization membership, an industry qualification, an identity-verification result or Agent-operator evidence explicitly requested by the verifier. This version defines only delegation and organization-role authorization credentials; supplemental attribute types, subject binding, issuer trust and acceptance rules require separate agreement, and the evidence is presented with the authorization credential under <a href="#vc-authorization">source Section 11.3 (reserved)</a>. This version defines no complete standalone qualification or attribute presentation binding, and an attribute credential grants no access by itself.</li>
+<li>Supplement an authorization credential with organization membership, an industry qualification, an identity-verification result or Agent-operator evidence explicitly requested by the verifier. This version defines only delegation and organization-role authorization credentials; supplemental attribute types, subject binding, issuer trust and acceptance rules require separate agreement, and the evidence is presented with the authorization credential under <a href="#vc-presentation-and-holder-binding">Section 11.3</a>. This version defines no complete standalone qualification or attribute presentation binding, and an attribute credential grants no access by itself.</li>
 </ul>
 <p><strong>V1 boundary.</strong> OAuth and VC are independent authorization entry points. A VC-capable verifier directly checks the presentation and requested operation; an OAuth-only interface still requires authorization through its supported OAuth flow and MUST NOT be bypassed through VC direct presentation. VC–OAuth composition is only a future extension direction in <a href="#future-extensions">Section 16</a>.</p>
 <figure id="authorization-figure-1" class="informative">
@@ -400,7 +396,7 @@
 </section>
 <section id="roles" data-source-section="3">
 <h2>Roles and identifiers</h2>
-<p><a href="#roles">Section 3</a>–<a href="#lifecycle">Section 10</a> define the OAuth Profile. <a href="#vc-authorization">Section 11</a> records the reserved independent VC direct-presentation flow; adopting VC does not require its holder or verifier to take on an OAuth client or AS role. An AS may implement a VC verifier as an ordinary business component, but this version assigns it no special VC-to-token role.</p>
+<p><a href="#roles">Section 3</a>–<a href="#lifecycle">Section 10</a> define the OAuth Profile. <a href="#vc-authorization">Section 11</a> defines the independent VC direct-presentation flow; adopting VC does not require its holder or verifier to take on an OAuth client or AS role. An AS may implement a VC verifier as an ordinary business component, but this version assigns it no special VC-to-token role.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="OAuth roles and identifiers">
 <table class="numbered">
 <caption>OAuth roles and identifiers</caption>
@@ -1124,9 +1120,452 @@ grant_type=authorization_code&amp;client_id=https%3A%2F%2Fagents.example%2Flocal
 </figure>
 </section>
 </section>
-<section id="vc-authorization" data-source-section="11" class="informative">
+<section id="vc-authorization" data-source-section="11">
 <h2>VC-based authorization</h2>
-<p class="ednote" id="vc-source-gap">The source snapshot used for this adaptation leaves this section empty. It retains references elsewhere to detailed VC Profile subsections that are absent from this snapshot. Those retained descriptions express the proposed architecture and intended scope; they do not constitute a complete implementable VC Profile. Detailed VC credential schemas, holder binding, presentation, verification, status, and session rules remain reserved for Community Group review. Historical deleted requirements have not been restored. References to source subsections 11.2, 11.3, 11.4, 11.6, and 11.9 resolve here so that the missing material is explicit.</p>
+<p>This section defines the VC Profile <code>anp.authorization.vc.v1-draft2</code>. It lets a user or organization that holds authority issue a delegation as a W3C Verifiable Credential; the Agent holds the credential and directly presents it, and the verifier decides under its own policy whether to accept it. The VC Profile is optional. For an implementation claiming it, <a href="#vc-delegation-and-role-credentials">Section 11.2</a>–<a href="#vc-verification-and-authorization-decision">Section 11.4</a> and <a href="#vc-lifecycle-and-privacy">Section 11.7</a> are the common basis as applicable to its role, and <a href="#vc-direct-presentation">Section 11.6</a> defines direct presentation; <a href="#vc-oauth-composition-out-of-scope">Section 11.5</a> explicitly excludes VC–OAuth composition from this version. <a href="#conformance">Section 14</a> gives the conformance requirements per role.</p>
+<section id="vc-roles-and-flow" data-source-section="11.1">
+<h3>Roles and flow</h3>
+<div class="table-scroll" tabindex="0" role="region" aria-label="VC Profile roles">
+<table class="numbered">
+<caption>VC Profile roles</caption>
+<thead>
+<tr>
+<th scope="col">Role</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Issuer</td>
+<td>The user or organization that holds the authority and signs the credential under its own DID. The issuing key MUST be in the <code>assertionMethod</code> relationship of the issuer&#39;s DID document and stay under the issuer&#39;s control, for example in a user app or an organization&#39;s issuing system.</td>
+</tr>
+<tr>
+<td>Holder</td>
+<td>The authorized Agent, which holds and presents the credential under its own DID; it MUST be the credential&#39;s <code>credentialSubject.id</code>.</td>
+</tr>
+<tr>
+<td>Verifier</td>
+<td>A resource server, service endpoint, peer Agent, gateway or other party that directly evaluates the presented credential and requested operation (<a href="#vc-direct-presentation">Section 11.6</a>).</td>
+</tr>
+<tr>
+<td>Status list</td>
+<td>A Bitstring Status List credential published by the issuer to revoke delegation credentials already issued.</td>
+</tr>
+</tbody></table>
+</div>
+<p>The issuer MUST NOT be the holder: a delegation credential an Agent issues to itself is invalid. For issuer and holder DIDs, apply the DID method validation rules in <a href="#did-resolution-and-key-authorization">Section 6.2</a> (including its method scope, exact document ID check and k1_ rejection), not the OAuth-specific CIMD binding or key-selection rules. The credential proof key MUST be in the issuer&#39;s <code>assertionMethod</code> relationship and the presentation proof key MUST be in the holder&#39;s <code>authentication</code> relationship.</p>
+<figure id="authorization-figure-8" class="informative">
+<pre class="mermaid nohighlight">sequenceDiagram
+    participant I as Issuer (user app or organization system)
+    participant A as Agent (holder)
+    participant R as Verifier (resource server, gateway or peer Agent)
+    I-&gt;&gt;I: Authorizing party confirms Agent DID, resources, actions, limits and validity
+    I-&gt;&gt;A: Delegation credential signed with the issuer&#39;s assertionMethod key
+    A-&gt;&gt;R: Operation request authenticated with Agent Identity or messaging
+    R--&gt;&gt;A: Presentation request with profile, challenge, domain, required credential and permission
+    A-&gt;&gt;R: Holder-bound VP signing the verifier&#39;s domain and challenge
+    R-&gt;&gt;R: Verify issuer, holder, status and authority, intersect permissions and enforce constraints
+    R--&gt;&gt;A: Perform or reject the operation in the transaction
+</pre>
+<figcaption>VC delegation issuance and direct presentation flow</figcaption>
+</figure>
+</section>
+<section id="vc-delegation-and-role-credentials" data-source-section="11.2">
+<h3>Delegation and role credentials</h3>
+<p>A delegation credential MUST conform to the W3C VC Data Model 2.0: the first <code>@context</code> entry is <code>https://www.w3.org/ns/credentials/v2</code> and the second is the ANP authorization extension context <code>https://agent-network-protocol.com/contexts/authorization/v1</code>; <code>type</code> includes both <code>VerifiableCredential</code> and <code>ANPAgentDelegationCredential</code>. The extension context and credential type are experimental ANP-defined terms; the context file must be published and its contents fixed before a stable release. A verifier MUST NOT fetch a context outside its allowlist during verification.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Delegation credential fields">
+<table class="numbered">
+<caption>Delegation credential fields</caption>
+<thead>
+<tr>
+<th scope="col">Field</th>
+<th scope="col">Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>Required; a URI unique within the issuer, such as <code>urn:uuid:</code>, used for audit and revocation correlation.</td>
+</tr>
+<tr>
+<td><code>issuer</code></td>
+<td>Required; the issuer&#39;s bare DID as a string.</td>
+</tr>
+<tr>
+<td><code>validFrom</code>, <code>validUntil</code></td>
+<td>Both required; <code>validUntil</code> is later than <code>validFrom</code>. The issuer SHOULD choose the shortest validity the task needs.</td>
+</tr>
+<tr>
+<td><code>credentialSubject.id</code></td>
+<td>Required; the bare DID of the delegated Agent.</td>
+</tr>
+<tr>
+<td><code>credentialSubject.permissions</code></td>
+<td>Required non-empty array. Each entry has <code>resource</code>, an absolute HTTPS URI without a fragment compared exactly with the RFC 8707 <code>resource</code>; <code>actions</code>, a non-empty string array whose semantics are defined by that resource&#39;s AS/RS in the same namespace as OAuth scope names; and optional <code>constraints</code>.</td>
+</tr>
+<tr>
+<td><code>constraints</code></td>
+<td>Optional object. This version defines <code>perOperationLimit</code>, the amount limit for a single operation: <code>value</code> is a non-negative decimal string with no more fractional digits than the currency&#39;s minor unit, and <code>currency</code> is an ISO 4217 code. This version defines no cumulative budget.</td>
+</tr>
+<tr>
+<td><code>credentialStatus</code></td>
+<td>Required; at least one <code>BitstringStatusListEntry</code> whose <code>statusPurpose</code> is <code>revocation</code>, optionally with a <code>suspension</code> entry.</td>
+</tr>
+<tr>
+<td><code>proof</code></td>
+<td>Required; a VC Data Integrity 1.0 <code>DataIntegrityProof</code> with <code>proofPurpose</code> <code>assertionMethod</code> and a <code>verificationMethod</code> in the issuer&#39;s <code>assertionMethod</code> relationship.</td>
+</tr>
+</tbody></table>
+</div>
+<p>Implementations MUST support the <code>eddsa-jcs-2022</code> cryptosuite; other suites are accepted only when explicitly advertised and enabled. The suite applies JCS to the proof configuration and to the document without its proof, hashes each, and signs the combined hash as its algorithm specifies; implementations MUST follow that algorithm in full. Verifiers do not perform RDF canonicalization, but they still enforce the context allowlist above; the meaning of the extension terms is defined by this section. This version defines no presentation binding for VC-JOSE-COSE, SD-JWT VC or selective disclosure.</p>
+<p>A verifier that encounters a constraint term it does not understand MUST reject the whole permission entry containing it rather than ignore the constraint. The credential states the authorized scope only; it does not carry the Agent&#39;s account identifiers at each service and SHOULD NOT include personal data unnecessary for the authorization.</p>
+<p>When enforcing <code>perOperationLimit</code>, which amount is compared with the limit, for example whether an order total includes taxes and shipping, is documented by the resource side for that operation. When an operation has no documented amount definition, or its currency differs from <code>currency</code>, the verifier MUST reject the operation and MUST NOT convert currencies or guess the amount.</p>
+<p>Before issuing, the issuer SHOULD show the authorizing person the Agent DID, every resource and action, the constraints and the validity, and obtain explicit confirmation. The issuing key MUST NOT be given to the Agent. This version does not specify an issuance protocol: the Agent may obtain the credential through ANP messaging, a local interface, OpenID4VCI or similar means.</p>
+<p><strong>Organization role credential.</strong> When an organization appoints an Agent to a function and allows it to deal on the organization&#39;s behalf with counterparties not known in advance, use <code>ANPAgentRoleCredential</code>. For example, the company&#39;s HR Agent publishes positions on recruiting platforms on the company&#39;s behalf, and its purchasing Agent requests quotes from and places orders with new suppliers. It differs from the delegation credential in expressing authority by business action rather than by resource address, so the same credential can be shown to any counterparty willing to accept it. The rules for <code>@context</code>, <code>id</code>, <code>validFrom</code>/<code>validUntil</code>, <code>credentialStatus</code> and <code>proof</code> are the same as for the delegation credential; <code>type</code> includes both <code>VerifiableCredential</code> and <code>ANPAgentRoleCredential</code>; the other fields are:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Organization role credential fields">
+<table class="numbered">
+<caption>Organization role credential fields</caption>
+<thead>
+<tr>
+<th scope="col">Field</th>
+<th scope="col">Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>issuer</code></td>
+<td>Required; the organization&#39;s bare DID. Whether the issuer really is an organization, and which one, is confirmed by the verifier in <a href="#vc-verification-and-authorization-decision">Section 11.4</a> step 7.</td>
+</tr>
+<tr>
+<td><code>credentialSubject.id</code></td>
+<td>Required; the bare DID of the appointed Agent.</td>
+</tr>
+<tr>
+<td><code>credentialSubject.role</code></td>
+<td>Required non-empty string, such as <code>Recruiting agent</code>; for display and audit only, and MUST NOT by itself be used as an authorization basis.</td>
+</tr>
+<tr>
+<td><code>credentialSubject.capabilities</code></td>
+<td>Required non-empty array. Each entry has <code>action</code>, an absolute URI identifying a business action such as “publish a job posting” or “place a purchase order”, and optional <code>constraints</code> with the same rules as in the delegation credential.</td>
+</tr>
+</tbody></table>
+</div>
+<p>Action URI semantics are determined by the domain protocol or public vocabulary that defines them; this version does not standardize specific actions. A verifier may map an action URI to its own concrete operation or scope only through a documented correspondence; an action without such a correspondence MUST be treated as unknown and its entry rejected.</p>
+<p>A role credential cannot grant rights the organization itself does not have. An organization can authorize an Agent to place orders, publish positions and schedule interviews on its behalf, but a role credential cannot itself create access rights to candidates&#39; or employees&#39; personal data held by third parties. The resource side MUST independently confirm a valid basis for that access under its own rules, such as user approval or already verified enterprise-account permissions, and require the authorization flow supported by that interface. Who may approve issuing a role credential is a matter of the organization&#39;s internal governance; the issuing organization SHOULD define it explicitly and keep audit records, while verifiers verify only the organization&#39;s issuing key and the credential contents.</p>
+</section>
+<section id="vc-presentation-and-holder-binding" data-source-section="11.3">
+<h3>Presentation and holder binding</h3>
+<p>When presenting a credential, the Agent MUST place it in a VP that the Agent signs:</p>
+<ul>
+<li><code>type</code> includes <code>VerifiablePresentation</code>; <code>holder</code> equals the Agent&#39;s bare DID.</li>
+<li><code>verifiableCredential</code> contains exactly one authorization credential, either <code>ANPAgentDelegationCredential</code> or <code>ANPAgentRoleCredential</code>; other credentials may be attached only when the verifier explicitly requests them, such as an organization identity credential issued by a trusted institution. Attached credentials are not subject to the holder-binding rule, since their subject may be an organization rather than the Agent; they grant no authority by themselves and are verified and accepted under the verifier&#39;s policy. A qualification or attribute credential MUST NOT substitute for the authorization credential required by this Profile.</li>
+<li><code>proof</code> is a <code>DataIntegrityProof</code> with <code>proofPurpose</code> <code>authentication</code>, a <code>verificationMethod</code> in the holder&#39;s <code>authentication</code> relationship, a single-string <code>domain</code> equal to the verifier identifier, a <code>challenge</code> that is a one-time value generated and stored by the verifier, and <code>created</code> as the signing time.</li>
+</ul>
+<p>The verifier MUST compare <code>domain</code> and <code>challenge</code> exactly, and each <code>challenge</code> is accepted only once: the verifier atomically consumes the presentation transaction it stored (<a href="#vc-direct-presentation">Section 11.6</a>); reuse is rejected. <code>created</code> MUST be within 300 seconds of the verifier&#39;s current time, with allowed clock skew of at most 60 seconds. A VP is valid only for the verifier named by its <code>domain</code> and MUST NOT be passed on to another verifier. Before signing, the Agent MUST confirm that <code>domain</code> identifies the verifier it is actually dealing with: the origin of the HTTPS interface it called or the peer DID authenticated by the messaging session. It MUST NOT sign a VP for any other verifier.</p>
+<p>Holder binding means that a stolen credential cannot be presented by a party that lacks the Agent&#39;s authentication key. Conversely, if the Agent&#39;s authentication key and the credential are both compromised, an attacker can act within the credential&#39;s scope until it is revoked or expires, which is why credential validity should be as short as possible.</p>
+</section>
+<section id="vc-verification-and-authorization-decision" data-source-section="11.4">
+<h3>Verification and authorization decision</h3>
+<p>A verifier MUST process a presentation in the following order, reject on any failure, and MUST NOT fall back to a weaker check:</p>
+<ol>
+<li><strong>Format and size.</strong> Limit the decoded VP size; implementations MUST support at least 16 KiB and enforce a finite configured maximum. Reject JSON with duplicate member names, contexts outside the allowlist, and unsupported cryptosuites. The authorization credential MUST have exactly one ANP authorization type, either <code>ANPAgentDelegationCredential</code> or <code>ANPAgentRoleCredential</code>, and that type MUST be in the stored presentation transaction&#39;s <code>credential_types</code>. A different type supported by this Profile MUST NOT substitute for the type requested in that transaction.</li>
+<li><strong>Presentation proof.</strong> Resolve and validate the holder DID under <a href="#vc-roles-and-flow">Section 11.1</a>, verify the VP proof, and check <code>domain</code>, <code>challenge</code> and <code>created</code>.</li>
+<li><strong>Holder binding.</strong> <code>holder</code> MUST equal the DID of the requester authenticated by the carrying Agent Identity HTTP request or authenticated messaging session, and MUST equal the authorization credential&#39;s <code>credentialSubject.id</code>. Only after this check does the verifier consume the presentation transaction as <a href="#vc-presentation-and-holder-binding">Section 11.3</a> specifies, so a proof from another DID cannot use up the legitimate requester&#39;s challenge.</li>
+<li><strong>Credential proof.</strong> Resolve the issuer DID, verify the credential proof, confirm the key is in the issuer&#39;s <code>assertionMethod</code> relationship, and confirm the issuer differs from the holder.</li>
+<li><strong>Validity.</strong> Require <code>validFrom &lt;= now + s</code> and <code>now &lt; validUntil + s</code>, where <code>s</code> is allowed skew of at most 60 seconds.</li>
+<li><strong>Status.</strong> Fetch the <code>statusListCredential</code> under the <a href="#security">Section 13</a> SSRF controls; verify the status list credential&#39;s own proof, whose issuer MUST be the issuer of the presented authorization credential; the status list credential MUST carry <code>validUntil</code> and be within its validity under the step 5 rule; check the entry&#39;s <code>statusPurpose</code> and index under the Bitstring Status List validation algorithm; and check the referenced bit. Reject when revoked or suspended. Reject when status cannot be obtained; never treat it as valid. Status results MUST NOT be cached for more than 300 seconds. The cache limit bounds only how often the verifier refetches, not how old the status itself is; freshness is bounded by the status list credential&#39;s validity.</li>
+<li><strong>Issuer authority.</strong> The verifier MUST confirm that the issuer DID has authority over the requested resource: it is bound through verification to a local account at the verifier, or it is accepted as a new customer under documented policy, or it is an organization the verifier trusts for that resource type. Reject when this cannot be confirmed. The credential itself cannot establish or change that correspondence. Issuing authority MUST come from the verifier&#39;s local principal binding or trust policy and MUST NOT be derived from a delegation credential, role credential, access token or execution permission the issuer itself holds; a credential re-issued by an Agent holding someone else&#39;s delegation is therefore rejected even when it is cryptographically valid, because this version does not support redelegation. For a role credential, the verifier MUST confirm that the issuer DID is the organization it will treat as the principal: the organization is already the verifier&#39;s customer with this DID bound, or the verifier admits it under a documented customer-vetting policy; that policy may require the VP to include an organization identity credential issued by a trusted institution, whose format this version does not define. For did:web, the domain proves control of that domain only, not by itself the identity of a legal entity.</li>
+<li><strong>Permission intersection.</strong> For a delegation credential, the requested resource MUST exactly match one <code>permissions[].resource</code> and the requested actions MUST be a subset of that entry&#39;s <code>actions</code>. For a role credential, the requested operation MUST fall within one <code>capabilities[].action</code> under the verifier&#39;s documented correspondence. Every constraint of the accepted entry MUST be understood and enforceable by the verifier. The resulting authority does not exceed the intersection of the verifier&#39;s local policy, the credential&#39;s permissions and this request. “This request” is the presentation transaction stored under <a href="#vc-direct-presentation">Section 11.6</a>, not a request made when the VP arrives. In <code>operation</code> mode, evaluate the stored concrete operation; in <code>session</code> mode, evaluate the requested resource/action bounds and the ability to enforce each constraint on subsequent operations, retaining the accepted entries and constraints without executing a business operation when the session is created.</li>
+<li><strong>Record.</strong> The authorization record keeps the credential <code>id</code>, issuer, holder, status entry, accepted permissions, verification time and the confirmed local principal.</li>
+</ol>
+<p>A valid credential proves only that the issuer made the statement; whether to allow the operation is decided by steps 7 and 8 above and the verifier&#39;s local policy. All such decisions MUST be made by deterministic server-side policy, not inferred by an LLM from the credential text.</p>
+<p><strong>VC verification and authorization decision (informative).</strong></p>
+<figure id="authorization-figure-9" class="informative">
+<pre class="mermaid nohighlight">flowchart TD
+  Presentation[&quot;Authenticated request and VP&quot;]
+  Proof[&quot;1-2. Check format, requested credential type&lt;br/&gt;and VP proof, domain, challenge and created&quot;]
+  Holder[&quot;3. Match requester DID,&lt;br/&gt;holder and credential subject&quot;]
+  BeforeReject[&quot;Reject&lt;br/&gt;challenge not consumed&quot;]
+  Consume[&quot;Consume stored challenge&lt;br/&gt;single use and expiry&quot;]
+  Credential[&quot;4-6. Check credential proof,&lt;br/&gt;validity and status&quot;]
+  Authority[&quot;7. Confirm issuer authority&quot;]
+  Permissions[&quot;8. Intersect permissions&lt;br/&gt;enforce all constraints&quot;]
+  Record[&quot;9. Record and authorize&lt;br/&gt;only the stored transaction&quot;]
+  Reject[&quot;Reject the operation&quot;]
+  Presentation --&gt; Proof
+  Proof --&gt;|&quot;Fail&quot;| BeforeReject
+  Proof --&gt;|&quot;Pass&quot;| Holder
+  Holder --&gt;|&quot;Mismatch&quot;| BeforeReject
+  Holder --&gt;|&quot;Match&quot;| Consume
+  Consume --&gt;|&quot;No&quot;| Reject
+  Consume --&gt;|&quot;Yes&quot;| Credential
+  Credential --&gt;|&quot;Fail&quot;| Reject
+  Credential --&gt;|&quot;Pass&quot;| Authority
+  Authority --&gt;|&quot;No&quot;| Reject
+  Authority --&gt;|&quot;Yes&quot;| Permissions
+  Permissions --&gt;|&quot;Deny&quot;| Reject
+  Permissions --&gt;|&quot;Allow&quot;| Record
+  classDef reject fill:#fff1f2,stroke:#be123c,color:#881337
+  class BeforeReject,Reject reject
+  classDef allow fill:#ecfdf5,stroke:#047857,color:#064e3b
+  class Record allow
+</pre>
+<figcaption>VC verification and authorization decision</figcaption>
+</figure>
+</section>
+<section id="vc-oauth-composition-out-of-scope" data-source-section="11.5">
+<h3>VC and OAuth composition — out of scope for v1</h3>
+<p>This version does not define a grant type, token endpoint binding, token exchange, or automatic conversion from a VC/VP into an OAuth access token. A VC or VP MUST NOT be submitted to an OAuth token endpoint unless a separately defined and explicitly negotiated extension permits it.</p>
+<p>Future versions may define such a composition binding; see <a href="#future-extensions">Section 16</a>.</p>
+</section>
+<section id="vc-direct-presentation" data-source-section="11.6">
+<h3>Direct presentation</h3>
+<p>Direct presentation is the authorization mechanism defined by the v1 VC Profile. A verifier may be a resource server, application service, gateway or peer Agent. The existence of an OAuth authorization server does not by itself change this VC flow. An interface requiring OAuth MUST NOT be bypassed through VC direct presentation.</p>
+<ol>
+<li>The requester first establishes its DID through Agent Identity (HTTP) or an authenticated messaging session.</li>
+<li>The verifier returns a presentation request containing at least <code>type</code> <code>ANPPresentationRequest</code>; a <code>profile</code> that MUST exactly match the supported VC Profile <code>anp.authorization.vc.v1-draft2</code>; a <code>challenge</code> with at least 128 bits of cryptographic randomness, single-use and valid for no more than 300 seconds; a <code>domain</code>, which is the origin of the called HTTPS interface or the verifier DID authenticated by the messaging session; <code>credential_types</code>, a required non-empty array of ANP authorization credential types supported by this Profile and accepted for this transaction, with the required resource and actions; and <code>mode</code>, either <code>operation</code> (authorizes only this operation) or <code>session</code> (establishes a short session). The verifier MUST store the challenge together with the requester DID, <code>profile</code>, <code>credential_types</code>, <code>domain</code>, required resource and actions, <code>mode</code>, expiry and, for <code>operation</code>, the pending operation, as one presentation transaction.</li>
+<li>The requester MUST check that <code>profile</code> exactly matches a VC Profile it supports; a holder MUST NOT silently downgrade or reinterpret an unsupported Profile version. The holder MUST also confirm that its authorization credential&#39;s ANP type is in the requested <code>credential_types</code>. After validating the request, it signs a VP under <a href="#vc-presentation-and-holder-binding">Section 11.3</a> and returns it.</li>
+<li>The verifier retrieves the presentation transaction for that challenge, confirms that the DID now authenticated by Agent Identity or the messaging session is the transaction&#39;s requester, and runs <a href="#vc-verification-and-authorization-decision">Section 11.4</a> with it as the holder, intersecting against the stored credential types, resource, actions and applicable operation. In <code>operation</code> mode, it performs or rejects only the operation in that transaction; in <code>session</code> mode, it may create the bounded authorization context below and return its reference as defined by the carrying interface.</li>
+</ol>
+<p>The carrying interface&#39;s Agent Description declares VC capability, and the presentation request negotiates the exact <code>profile</code>. This version defines the minimum fields of the presentation request object (example in <a href="#vc-examples">Section 11.8</a>) and defines no new HTTP authentication scheme or <code>Authorization</code> header; the field or message that carries the presentation request and VP is defined by the carrying interface&#39;s Agent Description or the messaging application protocol. With <code>mode</code> <code>operation</code>, the authority covers only the one operation stored in the transaction; a verifier may establish a short session only when its presentation request set <code>mode</code> to <code>session</code>, and MUST NOT widen a single-operation presentation into a session after receiving the VP. One-time challenge use does not make the business operation idempotent; retries and deduplication are defined by the carrying application protocol. A session MUST NOT outlive the credential&#39;s <code>validUntil</code>, and status must be re-checked periodically under <a href="#vc-verification-and-authorization-decision">Section 11.4</a> step 6. If rechecking fails or the credential is expired, revoked or suspended, the verifier MUST stop authorizing operations under that session.</p>
+<p><strong>Session authorization context and subsequent requests.</strong> When using <code>session</code>, the verifier MUST also apply these rules:</p>
+<ul>
+<li>Retain the local principal confirmed in <a href="#vc-verification-and-authorization-decision">Section 11.4</a>, holder DID, <code>profile</code>, authorization credential type, bound resource, accepted actions, accepted permission/capability entries with all their per-entry constraints, credential <code>id</code>, issuer and credential-proof key reference, credential validity and status references, and a fixed session expiry.</li>
+<li>Each subsequent request MUST still authenticate as the holder DID bound to that context through the carrying Agent Identity HTTP request or authenticated messaging session. A session reference only selects the stored context and MUST NOT replace requester authentication.</li>
+<li>For every actual operation, the verifier MUST re-evaluate the applicable permissions and all constraints against the stored resource/action bounds, current local policy, and that operation&#39;s actual targets, amount, currency and other parameters. Approval of an earlier operation does not authorize a later one and MUST NOT widen the stored permission bounds.</li>
+<li>At creation, the verifier MUST set a fixed expiry under a finite local maximum lifetime, no later than the credential&#39;s <code>validUntil</code>. Subsequent use MUST NOT slide that expiry forward; renewal MUST require a new presentation request with a fresh challenge and a newly verified VP satisfying all of <a href="#vc-verification-and-authorization-decision">Section 11.4</a>. Status rechecking still applies; once the issuer or holder DID is known to be inactive, or the credential issuing key is no longer authorized by the issuer&#39;s <code>assertionMethod</code>, the verifier MUST also stop authorizing operations under that context. Routine holder authentication-key rotation does not widen the retained permissions; subsequent requests still authenticate under the carrying interface&#39;s current authorized-key rules.</li>
+</ul>
+<p>The carrying interface&#39;s Agent Description MUST define session creation and reference-return behavior, how subsequent requests reference the context, and expiry/failure handling. This version defines no separate session-reference wire format and does not define the reference as an OAuth access token.</p>
+<p><strong>Single-operation and session presentation modes (informative).</strong></p>
+<figure id="authorization-figure-10" class="informative">
+<pre class="mermaid nohighlight">flowchart TD
+  Validated[&quot;Presentation transaction validated&lt;br/&gt;Profile, accepted type and Section 11.4 checks&quot;]
+  Mode{&quot;Mode stored in the presentation request?&quot;}
+  Operation[&quot;Execute only the stored operation&lt;br/&gt;no implicit session&quot;]
+  Session[&quot;MAY retain a bounded session context&lt;br/&gt;principal, holder and accepted permission entries&quot;]
+  Expiry[&quot;Set fixed expiry&lt;br/&gt;within local maximum and credential validUntil&quot;]
+  Authenticate[&quot;Authenticate the bound holder on each request&lt;br/&gt;session reference only selects the context&quot;]
+  Check[&quot;Check session expiry&lt;br/&gt;and required credential/status rechecks&quot;]
+  Permissions[&quot;For every operation check scope and actual parameters&lt;br/&gt;current policy, amount/currency and all constraints&quot;]
+  Allow[&quot;Perform this approved operation&quot;]
+  Deny[&quot;Reject that request or operation&lt;br/&gt;do not widen session authority&quot;]
+  Stop[&quot;Stop authorizing under the context&quot;]
+  Reject[&quot;Reject unsupported mode&quot;]
+  Validated --&gt; Mode
+  Mode --&gt;|&quot;operation&quot;| Operation
+  Mode --&gt;|&quot;session&quot;| Session
+  Mode --&gt;|&quot;Other&quot;| Reject
+  Session --&gt; Expiry
+  Expiry --&gt; Authenticate
+  Authenticate --&gt;|&quot;Same holder authenticated&quot;| Check
+  Authenticate --&gt;|&quot;Missing authentication or different DID&quot;| Deny
+  Check --&gt;|&quot;Pass&quot;| Permissions
+  Check --&gt;|&quot;Expired, revoked, suspended or recheck fails&quot;| Stop
+  Permissions --&gt;|&quot;Permissions and every constraint satisfied&quot;| Allow
+  Permissions --&gt;|&quot;Deny&quot;| Deny
+  Allow --&gt;|&quot;Revalidate on the next request&quot;| Authenticate
+  classDef reject fill:#fff1f2,stroke:#be123c,color:#881337
+  class Deny,Stop,Reject reject
+  classDef allow fill:#ecfdf5,stroke:#047857,color:#064e3b
+  class Operation,Allow allow
+</pre>
+<figcaption>Single-operation and session presentation modes</figcaption>
+</figure>
+</section>
+<section id="vc-lifecycle-and-privacy" data-source-section="11.7">
+<h3>Lifecycle and privacy</h3>
+<p><strong>Revocation.</strong> The issuer revokes a credential by setting its status bit and publishing a new status list; verifiers see the result once their cache expires and they fetch the new list. The issuer SHOULD give status list credentials a short validity matching its revocation-latency needs and republish them before they expire; otherwise verifiers reject every credential that depends on an expired list.</p>
+<p><strong>Key and DID changes.</strong> After the issuer removes a key from <code>assertionMethod</code>, credentials signed with that key no longer verify and need to be reissued. When the Agent only rotates its authentication key, credentials remain valid because they bind the DID rather than a key, but the VP must be signed with a currently authorized key. When the Agent DID changes, including a new DID produced by did:wba binding-key rotation, old credentials cannot move to the new DID and must be reissued.</p>
+<p><strong>Role changes and Agent retirement.</strong> When an organization changes an Agent&#39;s function, switches the Agent&#39;s operating provider, or retires the Agent, it SHOULD revoke the old role credential immediately and issue a new one for the new function as needed. Role credentials SHOULD be short-lived and renewed regularly, so that the impact of a failed revocation is bounded.</p>
+<p><strong>Privacy.</strong> The presented credential is fully visible to the verifier. A credential listing resources at several services shows every verifier the Agent&#39;s authority at the other services; privacy-sensitive deployments SHOULD issue each verifier a separate credential containing only its resources, and selective disclosure is left to a later extension. Fetching a status list exposes the verifier&#39;s network address to the status-list host but not which credential is being checked. Verifiers SHOULD NOT log complete VPs, only the credential <code>id</code> and the verification result.</p>
+</section>
+<section id="vc-examples" data-source-section="11.8" class="informative">
+<h3>Examples</h3>
+<p>In the examples below, <code>proofValue</code> is a placeholder, not a verifiable signature. Scenario: the company <code>did:wba:corp.example:issuer:e1_jp0UC2iDyHyfM23uwWm480i4fC9QwHPTzQoVvdXgR1Y</code> issues a purchasing delegation credential to the Agent <code>did:wba:agents.example:agent-a:e1_RfdmtK_McXAgc6fbIC55GcOjXyXGPWixGhrDaiLsv28</code>, up to 5000 CNY per order. The Agent authenticates through Agent Identity and requests a 4200.00 CNY order from the supplier; the supplier stores the operation and requester DID as a presentation transaction, then returns this presentation request:</p>
+<pre class="example nohighlight" id="authorization-example-15"><code class="language-json">{
+  &quot;type&quot;: &quot;ANPPresentationRequest&quot;,
+  &quot;profile&quot;: &quot;anp.authorization.vc.v1-draft2&quot;,
+  &quot;challenge&quot;: &quot;JP-0hfyItrCTHObnXV3Svg&quot;,
+  &quot;domain&quot;: &quot;https://supplier.example&quot;,
+  &quot;expires_at&quot;: 1790467500,
+  &quot;credential_types&quot;: [
+    &quot;ANPAgentDelegationCredential&quot;
+  ],
+  &quot;mode&quot;: &quot;operation&quot;,
+  &quot;resource&quot;: &quot;https://supplier.example/api/orders&quot;,
+  &quot;actions&quot;: [
+    &quot;orders.create&quot;
+  ]
+}
+</code></pre>
+<p>After checking the exact <code>profile</code>, HTTPS interface origin, required resource and actions, the Agent signs a holder-bound VP containing the delegation credential. Its <code>domain</code> and <code>challenge</code> match the presentation request above:</p>
+<pre class="example nohighlight" id="authorization-example-16"><code class="language-json">{
+  &quot;@context&quot;: [
+    &quot;https://www.w3.org/ns/credentials/v2&quot;
+  ],
+  &quot;type&quot;: [
+    &quot;VerifiablePresentation&quot;
+  ],
+  &quot;holder&quot;: &quot;did:wba:agents.example:agent-a:e1_RfdmtK_McXAgc6fbIC55GcOjXyXGPWixGhrDaiLsv28&quot;,
+  &quot;verifiableCredential&quot;: [
+    {
+      &quot;@context&quot;: [
+        &quot;https://www.w3.org/ns/credentials/v2&quot;,
+        &quot;https://agent-network-protocol.com/contexts/authorization/v1&quot;
+      ],
+      &quot;id&quot;: &quot;urn:uuid:cdf2506e-b40d-4124-934b-7a9711fe5331&quot;,
+      &quot;type&quot;: [
+        &quot;VerifiableCredential&quot;,
+        &quot;ANPAgentDelegationCredential&quot;
+      ],
+      &quot;issuer&quot;: &quot;did:wba:corp.example:issuer:e1_jp0UC2iDyHyfM23uwWm480i4fC9QwHPTzQoVvdXgR1Y&quot;,
+      &quot;validFrom&quot;: &quot;2026-09-20T00:00:00Z&quot;,
+      &quot;validUntil&quot;: &quot;2026-10-20T00:00:00Z&quot;,
+      &quot;credentialSubject&quot;: {
+        &quot;id&quot;: &quot;did:wba:agents.example:agent-a:e1_RfdmtK_McXAgc6fbIC55GcOjXyXGPWixGhrDaiLsv28&quot;,
+        &quot;permissions&quot;: [
+          {
+            &quot;resource&quot;: &quot;https://supplier.example/api/orders&quot;,
+            &quot;actions&quot;: [
+              &quot;orders.create&quot;
+            ],
+            &quot;constraints&quot;: {
+              &quot;perOperationLimit&quot;: {
+                &quot;value&quot;: &quot;5000.00&quot;,
+                &quot;currency&quot;: &quot;CNY&quot;
+              }
+            }
+          }
+        ]
+      },
+      &quot;credentialStatus&quot;: {
+        &quot;id&quot;: &quot;https://corp.example/credentials/status/3#94567&quot;,
+        &quot;type&quot;: &quot;BitstringStatusListEntry&quot;,
+        &quot;statusPurpose&quot;: &quot;revocation&quot;,
+        &quot;statusListIndex&quot;: &quot;94567&quot;,
+        &quot;statusListCredential&quot;: &quot;https://corp.example/credentials/status/3&quot;
+      },
+      &quot;proof&quot;: {
+        &quot;type&quot;: &quot;DataIntegrityProof&quot;,
+        &quot;cryptosuite&quot;: &quot;eddsa-jcs-2022&quot;,
+        &quot;created&quot;: &quot;2026-09-20T00:00:00Z&quot;,
+        &quot;verificationMethod&quot;: &quot;did:wba:corp.example:issuer:e1_jp0UC2iDyHyfM23uwWm480i4fC9QwHPTzQoVvdXgR1Y#assert-1&quot;,
+        &quot;proofPurpose&quot;: &quot;assertionMethod&quot;,
+        &quot;proofValue&quot;: &quot;ISSUER_PROOF_VALUE_PLACEHOLDER&quot;
+      }
+    }
+  ],
+  &quot;proof&quot;: {
+    &quot;type&quot;: &quot;DataIntegrityProof&quot;,
+    &quot;cryptosuite&quot;: &quot;eddsa-jcs-2022&quot;,
+    &quot;created&quot;: &quot;2026-09-27T00:00:00Z&quot;,
+    &quot;verificationMethod&quot;: &quot;did:wba:agents.example:agent-a:e1_RfdmtK_McXAgc6fbIC55GcOjXyXGPWixGhrDaiLsv28#auth-1&quot;,
+    &quot;proofPurpose&quot;: &quot;authentication&quot;,
+    &quot;domain&quot;: &quot;https://supplier.example&quot;,
+    &quot;challenge&quot;: &quot;JP-0hfyItrCTHObnXV3Svg&quot;,
+    &quot;proofValue&quot;: &quot;HOLDER_PROOF_VALUE_PLACEHOLDER&quot;
+  }
+}
+</code></pre>
+<p><code>expires_at</code> is a NumericDate. The supplier verifies the VP, issuer authority, holder and status under <a href="#vc-verification-and-authorization-decision">Section 11.4</a>, atomically consumes the transaction&#39;s challenge, then checks the stored operation&#39;s permissions and constraints. The example&#39;s 4200.00 CNY order is within the 5000 CNY per-operation limit; an amount above 5000 CNY, a different currency or no documented amount is rejected. Execution still requires the supplier&#39;s local policy to allow it; this flow issues no OAuth token.</p>
+</section>
+<section id="vc-organization-agents" data-source-section="11.9" class="informative">
+<h3>Scenario: HR and purchasing Agents working for a company</h3>
+<p>Companies often want an Agent to take on a whole function rather than just access one service: an HR Agent handles recruiting, and a purchasing Agent handles quotes and orders. Most of their counterparties—recruiting platforms, candidates&#39; Agents, suppliers and their sales Agents—do not know the Agent beforehand and do not necessarily run OAuth. A counterparty really cares about three things: whether this Agent truly represents this company, what it is allowed to do, and up to what limit.</p>
+<p><strong>Approach.</strong> The company issues each Agent a role credential under its own DID, stating the function name, the permitted business actions and constraints, with short validity and regular renewal. When dealing with a counterparty, the Agent first proves its DID through Agent Identity or a messaging session, then presents the role credential in response to the counterparty&#39;s presentation request. The counterparty verifies under <a href="#vc-verification-and-authorization-decision">Section 11.4</a>: the credential was issued by that company and is not revoked, the presenter is the Agent named in the credential, the company is a customer or partner it recognizes, and the requested operation falls within the listed actions and constraints. If the counterparty exposes a VC-capable interface, the Agent presents the role credential directly. If a separate API requires OAuth, the Agent must obtain authorization through that API&#39;s supported OAuth flow. V1 does not automatically convert the role credential into that OAuth authorization.</p>
+<p><strong>Purchasing Agent.</strong> The credential can list actions such as “request a quote”, “place a purchase order” and “query order status”, with a per-order limit on placing orders. When a new supplier receives the first order, it decides under its own customer-vetting policy whether to accept the company, for example by requiring an organization identity credential from a trusted institution or an offline account-opening process first. Orders above the per-order limit are outside the credential&#39;s authority and should go back to the company&#39;s internal approval, handled by a person or another dedicated approval. A cumulative budget across suppliers cannot be enforced by any single supplier and must be controlled by the company&#39;s own systems.</p>
+<p><strong>HR Agent.</strong> The credential can list actions such as “publish a job posting”, “schedule an interview” and “query application status”. It handles the company&#39;s own recruiting affairs on the company&#39;s behalf, but the role credential alone does not authorize access to candidates&#39; résumés on other platforms, background-check results or other personal data. The resource side independently confirms a valid basis for access, including enterprise-account permissions already verified under its own rules, and requires the authorization flow supported by that interface. Sending an offer or signing an employment contract is a high-risk operation; a role credential in this version cannot substitute for per-operation approval, and the receiver should require its own approval mechanism or refuse.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Organization role credential applicability">
+<table class="numbered">
+<caption>Organization role credential applicability</caption>
+<thead>
+<tr>
+<th scope="col">Need</th>
+<th scope="col">Met by a role credential?</th>
+<th scope="col">Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Prove which company the Agent represents and in which function</td>
+<td>Yes</td>
+<td>The issuer is the company DID and <code>role</code> is for display; the authorization basis is <code>capabilities</code>, not the function name.</td>
+</tr>
+<tr>
+<td>Act toward counterparties not known in advance</td>
+<td>Yes</td>
+<td>Authority is by action URI, with no need to list counterparty addresses beforehand; each counterparty decides by its own correspondence.</td>
+</tr>
+<tr>
+<td>Per-operation amount limit</td>
+<td>Yes</td>
+<td>Use <code>perOperationLimit</code>, enforced by the verifier.</td>
+</tr>
+<tr>
+<td>Cumulative budget across counterparties</td>
+<td>No</td>
+<td>Controlled by the company&#39;s own systems; not defined in this version.</td>
+</tr>
+<tr>
+<td>Access personal data of third parties such as candidates or employees</td>
+<td>Not by itself</td>
+<td>The resource side independently confirms a valid basis for access; a role credential alone is insufficient.</td>
+</tr>
+<tr>
+<td>High-risk operations such as signing a contract or sending an offer</td>
+<td>Not by itself</td>
+<td>Needs per-operation approval, not defined in this version.</td>
+</tr>
+<tr>
+<td>HR or purchasing operations in the company&#39;s internal systems</td>
+<td>Usually not needed</td>
+<td>Internal systems can keep using their existing permission model or OAuth.</td>
+</tr>
+</tbody></table>
+</div>
+<p>The following is a role credential for the HR Agent. The action URIs use an example domain to stand for actions defined by a domain protocol or public vocabulary; they are not ANP-defined terms. <code>proofValue</code> is a placeholder:</p>
+<pre class="example nohighlight" id="authorization-example-17"><code class="language-json">{
+  &quot;@context&quot;: [
+    &quot;https://www.w3.org/ns/credentials/v2&quot;,
+    &quot;https://agent-network-protocol.com/contexts/authorization/v1&quot;
+  ],
+  &quot;id&quot;: &quot;urn:uuid:0b6f2d7e-3c41-4a8e-9f05-6d2a7c1e8b34&quot;,
+  &quot;type&quot;: [
+    &quot;VerifiableCredential&quot;,
+    &quot;ANPAgentRoleCredential&quot;
+  ],
+  &quot;issuer&quot;: &quot;did:wba:corp.example:issuer:e1_jp0UC2iDyHyfM23uwWm480i4fC9QwHPTzQoVvdXgR1Y&quot;,
+  &quot;validFrom&quot;: &quot;2026-09-01T00:00:00Z&quot;,
+  &quot;validUntil&quot;: &quot;2026-12-01T00:00:00Z&quot;,
+  &quot;credentialSubject&quot;: {
+    &quot;id&quot;: &quot;did:wba:agents.example:hr-agent:e1_lYz_0-T5hDXHzkvmtNREe5P3VJuNJHVuGVDsLNAr7ZE&quot;,
+    &quot;role&quot;: &quot;Recruiting agent&quot;,
+    &quot;capabilities&quot;: [
+      {
+        &quot;action&quot;: &quot;https://vocab.example/hr#publishJobPosting&quot;
+      },
+      {
+        &quot;action&quot;: &quot;https://vocab.example/hr#scheduleInterview&quot;
+      },
+      {
+        &quot;action&quot;: &quot;https://vocab.example/hr#queryApplicationStatus&quot;
+      }
+    ]
+  },
+  &quot;credentialStatus&quot;: {
+    &quot;id&quot;: &quot;https://corp.example/credentials/status/3#94568&quot;,
+    &quot;type&quot;: &quot;BitstringStatusListEntry&quot;,
+    &quot;statusPurpose&quot;: &quot;revocation&quot;,
+    &quot;statusListIndex&quot;: &quot;94568&quot;,
+    &quot;statusListCredential&quot;: &quot;https://corp.example/credentials/status/3&quot;
+  },
+  &quot;proof&quot;: {
+    &quot;type&quot;: &quot;DataIntegrityProof&quot;,
+    &quot;cryptosuite&quot;: &quot;eddsa-jcs-2022&quot;,
+    &quot;created&quot;: &quot;2026-09-01T00:00:00Z&quot;,
+    &quot;verificationMethod&quot;: &quot;did:wba:corp.example:issuer:e1_jp0UC2iDyHyfM23uwWm480i4fC9QwHPTzQoVvdXgR1Y#assert-1&quot;,
+    &quot;proofPurpose&quot;: &quot;assertionMethod&quot;,
+    &quot;proofValue&quot;: &quot;ISSUER_PROOF_VALUE_PLACEHOLDER&quot;
+  }
+}
+</code></pre>
+</section>
 </section>
 <section id="errors" data-source-section="12">
 <h2>Errors</h2>
@@ -1199,10 +1638,9 @@ grant_type=authorization_code&amp;client_id=https%3A%2F%2Fagents.example%2Flocal
 <h2>Conformance and release evidence</h2>
 <p>As well as sections marked as non-normative, all diagrams, examples, and notes in this specification are non-normative. Everything else in this specification is normative.</p>
 <p>The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY, and OPTIONAL in this document are to be interpreted as described in BCP 14 (<a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a> and <a href="https://www.rfc-editor.org/rfc/rfc8174">RFC 8174</a>) when, and only when, they appear in all capitals.</p>
-<p class="ednote">The VC conformance text carried forward below describes the source workstream's intended requirements. A complete VC Profile conformance claim cannot be established from this snapshot because the detailed requirements in <a href="#vc-authorization">VC-based authorization</a> are reserved. The OAuth Profile can be evaluated independently.</p>
 <p>OAuth client conformance requires DID-to-CIMD publication/discovery, standard URL identifiers and JWKS, <a href="#client-assertion">Section 6</a> assertions, trusted AS/capability selection, a declared grant flow and token handling. Ordinary AS interoperability requires CIMD and the selected standard OAuth features; it does not require a DID resolver, digest check or private capability. Claims of <code>did_bound</code> AS conformance additionally require enforcement of the advertised extension, current method/URL/digest/actual-key validation, REQUIRED DID-authorized DPoP token binding and <code>anp_did</code> emission, bounded freshness, replay protection and lifecycle checks. Admission policy and unsupported features must be declared accurately; CIMD does not require open registration. RS conformance requires the selected token validation (including fail-closed DPoP <code>cnf.jkt</code> verification for <code>did_bound</code> tokens) and actual resource-policy enforcement. Report the achieved mode explicitly; ordinary interoperability is not evidence of AS-verified DID identity.</p>
-<p>When the VC Profile is claimed, holders implement <a href="#vc-authorization">source Section 11.3 (reserved)</a> holder-bound VP creation and <a href="#vc-authorization">source Section 11.6 (reserved)</a> Profile checking; verifiers implement <a href="#vc-authorization">source Section 11.6 (reserved)</a> direct presentation and the complete <a href="#vc-authorization">source Section 11.4 (reserved)</a> verification order, holder binding, issuer-authority confirmation, status checking, permission intersection and constraint enforcement; when session mode is used, also verify <a href="#vc-authorization">source Section 11.6 (reserved)</a> identity binding, per-operation authorization and finite-lifetime rules. OAuth conformance and VC direct-presentation conformance are independent. Issuer conformance covers only correct credential format, proof and status-list publication; this version does not certify issuance interfaces or issuance protocols.</p>
-<p>Test applicable positive flows and all relevant rejection paths before release or public enablement; record unsupported optional features rather than reporting them as passes. The detailed scenario catalog, stable evidence identifiers and identifier maintenance notes are in the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/90013380efa67a7a231073e6d22c751e64026e98/docs/anp-05-validation-guide.md">source implementation validation guide</a> and its <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/90013380efa67a7a231073e6d22c751e64026e98/docs/chinese/anp-05-validation-guide.md">Chinese mirror</a>.</p>
+<p>When the VC Profile is claimed, holders implement <a href="#vc-presentation-and-holder-binding">Section 11.3</a> holder-bound VP creation and <a href="#vc-direct-presentation">Section 11.6</a> Profile checking; verifiers implement <a href="#vc-direct-presentation">Section 11.6</a> direct presentation and the complete <a href="#vc-verification-and-authorization-decision">Section 11.4</a> verification order, holder binding, issuer-authority confirmation, status checking, permission intersection and constraint enforcement; when session mode is used, also verify <a href="#vc-direct-presentation">Section 11.6</a> identity binding, per-operation authorization and finite-lifetime rules. OAuth conformance and VC direct-presentation conformance are independent. Issuer conformance covers only correct credential format, proof and status-list publication; this version does not certify issuance interfaces or issuance protocols.</p>
+<p>Test applicable positive flows and all relevant rejection paths before release or public enablement; record unsupported optional features rather than reporting them as passes. The detailed scenario catalog, stable evidence identifiers and identifier maintenance notes are in the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10/docs/anp-05-validation-guide.md">source implementation validation guide</a> and its <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10/docs/chinese/anp-05-validation-guide.md">Chinese mirror</a>.</p>
 <p>A draft or an experimental prototype may be reviewed with one complete implementation and explicit negative-test evidence, but MUST be labeled experimental. A stable interoperable v1 release claim for the OAuth Profile requires two independently developed client/AS implementations and cross-implementation tests, applicable RS tests, standard CIMD interoperability without this Profile&#39;s extensions, first-contact and restricted-admission behavior, metadata/JWKS updates, declared callback modes, key/URL lifecycle, multi-resource isolation for the declared flows, and an explicit security review. DID-bound claims additionally require metadata-tampering, copied-key/actual-key substitution, binding/digest enforcement, DID-authorized DPoP binding, method lifecycle, and mode/Bearer downgrade-rejection evidence. When the VC Profile is claimed, it also requires cross-tests between independently implemented holders and verifiers covering direct presentation, exact Profile matching, and credential revocation. Implementation independence means independent code paths for the protocol, not two instances of the same server; deployments must document shared components. This gate does not block publishing or reviewing a draft.</p>
 <p>A recorded compatibility decision is required for optional metadata, signing algorithms, assertion audience/type, callback modes and resource/issuer-binding mechanisms at each target AS. Tests for high-risk approval verify refusal or the deployment&#39;s explicit business approval policy; they do not certify a generic approval format that v1 has not defined. Specification text, diagram checks and documentation tests alone do not satisfy runtime or stable-release conformance.</p>
 </section>
@@ -1280,12 +1718,12 @@ grant_type=authorization_code&amp;client_id=https%3A%2F%2Fagents.example%2Flocal
     <section id="source-attribution" class="appendix informative">
       <h2>Source attribution</h2>
       <p>
-        Adapted from the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/90013380efa67a7a231073e6d22c751e64026e98/05-anp-did-authorization-protocol-specification.md">ANP-05 source contribution</a>.
+        Adapted from the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10/05-anp-did-authorization-protocol-specification.md">ANP-05 source contribution</a>.
         Its original copyright and license notice is retained below:
       </p>
       <blockquote>
         <p>Copyright (c) 2026 ANP Open Source Community</p>
-        <p>This file is released under the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/90013380efa67a7a231073e6d22c751e64026e98/LICENSE">Apache License 2.0</a>.
+        <p>This file is released under the <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/f75dc35dd92b4e8b7bf4c98317af02c0c38c2b10/LICENSE">Apache License 2.0</a>.
           You are free to use and modify it, but you must retain this copyright notice.</p>
       </blockquote>
       <p>
