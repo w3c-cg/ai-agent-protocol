@@ -15,6 +15,9 @@ from urllib.parse import parse_qs, urlparse
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OAUTH_PROFILE = "anp.authorization.oauth2.cimd.v1-draft1"
+VC_PROFILE = "anp.authorization.vc.v1-draft2"
+VC_V2_CONTEXT = "https://www.w3.org/ns/credentials/v2"
+ANP_AUTHZ_CONTEXT = "https://agent-network-protocol.com/contexts/authorization/v1"
 
 
 class ExampleParser(HTMLParser):
@@ -120,9 +123,9 @@ class AuthorizationExamplesTest(unittest.TestCase):
     def test_all_examples_are_present_and_json_is_valid(self):
         self.assertEqual(
             set(self.examples),
-            {f"authorization-example-{number}" for number in range(1, 15)},
+            {f"authorization-example-{number}" for number in range(1, 18)},
         )
-        self.assertEqual(len(self.json_examples), 9)
+        self.assertEqual(len(self.json_examples), 12)
 
     def test_metadata_digest_covers_exact_example_bytes(self):
         metadata = self.example(11)
@@ -301,6 +304,52 @@ class AuthorizationExamplesTest(unittest.TestCase):
             ("http", "127.0.0.1", 49152, "/callback"),
         )
         self.assertFalse(redirect.query or redirect.fragment or redirect.username)
+
+    def test_vc_delegation_presentation_matches_request_and_holder(self):
+        request = self.json_example(15)
+        vp = self.json_example(16)
+        self.assertEqual(request["type"], "ANPPresentationRequest")
+        self.assertEqual(request["profile"], VC_PROFILE)
+        self.assertEqual(request["mode"], "operation")
+        self.assertIn("ANPAgentDelegationCredential", request["credential_types"])
+        self.assertEqual(vp["@context"], [VC_V2_CONTEXT])
+        self.assertIn("VerifiablePresentation", vp["type"])
+        self.assertEqual(len(vp["verifiableCredential"]), 1)
+        vc = vp["verifiableCredential"][0]
+        self.assertEqual(vc["@context"], [VC_V2_CONTEXT, ANP_AUTHZ_CONTEXT])
+        self.assertEqual(
+            set(vc["type"]), {"VerifiableCredential", "ANPAgentDelegationCredential"}
+        )
+        self.assertEqual(vp["holder"], vc["credentialSubject"]["id"])
+        self.assertNotEqual(vc["issuer"], vp["holder"])
+        self.assertEqual(vp["proof"]["domain"], request["domain"])
+        self.assertEqual(vp["proof"]["challenge"], request["challenge"])
+        self.assertEqual(vp["proof"]["cryptosuite"], "eddsa-jcs-2022")
+        self.assertEqual(vp["proof"]["proofPurpose"], "authentication")
+        self.assertEqual(vc["proof"]["cryptosuite"], "eddsa-jcs-2022")
+        self.assertEqual(vc["proof"]["proofPurpose"], "assertionMethod")
+        self.assertEqual(vc["credentialStatus"]["type"], "BitstringStatusListEntry")
+        self.assertEqual(vc["credentialStatus"]["statusPurpose"], "revocation")
+        permission = vc["credentialSubject"]["permissions"][0]
+        self.assertEqual(permission["resource"], request["resource"])
+        self.assertTrue(set(request["actions"]) <= set(permission["actions"]))
+
+    def test_vc_role_credential_example_is_well_formed(self):
+        vc = self.json_example(17)
+        self.assertEqual(vc["@context"], [VC_V2_CONTEXT, ANP_AUTHZ_CONTEXT])
+        self.assertEqual(
+            set(vc["type"]), {"VerifiableCredential", "ANPAgentRoleCredential"}
+        )
+        self.assertNotEqual(vc["issuer"], vc["credentialSubject"]["id"])
+        self.assertTrue(vc["credentialSubject"]["role"])
+        capabilities = vc["credentialSubject"]["capabilities"]
+        self.assertTrue(capabilities)
+        for cap in capabilities:
+            self.assertTrue(cap["action"].startswith("https://"))
+        self.assertEqual(vc["credentialStatus"]["type"], "BitstringStatusListEntry")
+        self.assertEqual(vc["credentialStatus"]["statusPurpose"], "revocation")
+        self.assertEqual(vc["proof"]["cryptosuite"], "eddsa-jcs-2022")
+        self.assertEqual(vc["proof"]["proofPurpose"], "assertionMethod")
 
 
 if __name__ == "__main__":
